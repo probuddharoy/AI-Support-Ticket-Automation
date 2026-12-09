@@ -93,3 +93,50 @@ def get_ticket(ticket_id):
         return jsonify({"error": "Ticket not found"}), 404
 
     return jsonify(dict(ticket)), 200
+
+@tickets_bp.post("/retry-pending")
+def retry_pending_tickets():
+
+    db = get_db()
+
+    pending_tickets = db.execute(
+        "SELECT id, complaint FROM tickets WHERE status = ?",
+        ("pending",)
+    ).fetchall()
+
+    classified_count = 0
+    failed_count = 0
+
+    for ticket in pending_tickets:
+        try:
+            classification = process_ticket(ticket["complaint"])
+
+            db.execute(
+                """
+                UPDATE tickets
+                SET status = ?, category = ?, priority = ?, assigned_team = ?
+                WHERE id = ?
+                """,
+                (
+                    "classified",
+                    classification["category"],
+                    classification["priority"],
+                    classification["assigned_team"],
+                    ticket["id"]
+                )
+            )
+
+            db.commit()
+            classified_count += 1
+
+        except Exception:
+            current_app.logger.exception(
+                "Retry failed for ticket %s", ticket["id"]
+            )
+            failed_count += 1
+
+    return jsonify({
+        "checked": len(pending_tickets),
+        "classified": classified_count,
+        "still_pending": failed_count
+    }), 200
