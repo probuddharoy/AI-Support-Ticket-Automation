@@ -2,7 +2,10 @@ from flask import Blueprint, request, jsonify,current_app
 from uuid import uuid4
 
 from app.database.db import get_db
-from app.services.ticket_service import process_ticket
+from app.services.ticket_service import (
+    process_ticket,
+    retry_pending_tickets
+)
 
 tickets_bp = Blueprint("tickets", __name__)
 
@@ -95,6 +98,11 @@ def get_ticket(ticket_id):
     return jsonify(dict(ticket)), 200
 
 @tickets_bp.post("/retry-pending")
+def retry_pending():
+
+    result = retry_pending_tickets()
+
+    return jsonify(result), 200
 def retry_pending_tickets():
 
     db = get_db()
