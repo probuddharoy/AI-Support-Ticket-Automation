@@ -2,7 +2,10 @@ import os
 from flask import Flask
 from app.routes.tickets import tickets_bp
 from app.database.db import init_db
+import os
+from dotenv import load_dotenv
 
+load_dotenv()
 
 def create_app():
     app = Flask(__name__)

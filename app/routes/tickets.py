@@ -1,4 +1,4 @@
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify,current_app
 from uuid import uuid4
 
 from app.database.db import get_db
@@ -26,38 +26,57 @@ def create_ticket():
 
     ticket_id = str(uuid4())
 
-    classification = process_ticket(complaint)
-
     db = get_db()
 
+    # First save the complaint
     db.execute(
         """
         INSERT INTO tickets
-        (id, customer_name, complaint, status, category, priority, assigned_team)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        (id, customer_name, complaint, status)
+        VALUES (?, ?, ?, ?)
         """,
-        (
-            ticket_id,
-            customer_name,
-            complaint,
-            "classified",
-            classification["category"],
-            classification["priority"],
-            classification["assigned_team"]
-        )
+        (ticket_id, customer_name, complaint, "pending")
     )
 
     db.commit()
 
-    return jsonify({
-        "ticket_id": ticket_id,
-        "customer_name": customer_name,
-        "complaint": complaint,
-        "status": "classified",
-        "category": classification["category"],
-        "priority": classification["priority"],
-        "assigned_team": classification["assigned_team"]
-    }), 201
+    # Then attempt AI classification
+    try:
+        classification = process_ticket(complaint)
+
+        db.execute(
+            """
+            UPDATE tickets
+            SET status = ?, category = ?, priority = ?, assigned_team = ?
+            WHERE id = ?
+            """,
+            (
+                "classified",
+                classification["category"],
+                classification["priority"],
+                classification["assigned_team"],
+                ticket_id
+            )
+        )
+
+        db.commit()
+
+        return jsonify({
+            "ticket_id": ticket_id,
+            "status": "classified",
+            **classification
+        }), 201
+
+    except Exception:
+        current_app.logger.exception(
+            "AI classification failed for ticket %s", ticket_id
+        )
+
+        return jsonify({
+            "ticket_id": ticket_id,
+            "status": "pending",
+            "message": "Complaint saved. Classification pending."
+        }), 202
 
 
 @tickets_bp.get("/<ticket_id>")

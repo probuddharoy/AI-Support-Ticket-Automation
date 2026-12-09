@@ -13,3 +13,6 @@ instance/*.db
 # Test and editor artifacts
 .pytest_cache/
 .vscode/
+
+#local database files
+instance/*.sqlite

@@ -1,39 +1,79 @@
+import json
+import os
+from google import genai
+
+
+MODEL = "gemini-3.8-flash"
+
+CLASSIFICATION_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "category": {
+            "type": "string",
+            "enum": [
+                "billing",
+                "account_access",
+                "technical_support",
+                "general_support"
+            ]
+        },
+        "priority": {
+            "type": "string",
+            "enum": ["low", "medium", "high"]
+        }
+    },
+    "required": ["category", "priority"]
+}
+
+
 def classify_complaint(complaint):
 
-    text = complaint.lower()
+    api_key = os.getenv("GEMINI_API_KEY")
 
-    if any(word in text for word in [
-        "charged", "payment", "refund", "billing", "subscription"
-    ]):
-        category = "billing"
+    if not api_key:
+        raise RuntimeError("Gemini API key not found")
 
-    elif any(word in text for word in [
-        "login", "password", "locked", "account", "access"
-    ]):
-        category = "account_access"
+    client = genai.Client(api_key=api_key)
 
-    elif any(word in text for word in [
-        "error", "crash", "bug", "slow", "not working"
-    ]):
-        category = "technical_support"
+    response = client.interactions.create(
+        model=MODEL,
+        input=f"""
+        Classify this customer complaint.
 
-    else:
-        category = "general_support"
+        Categories:
+        - billing
+        - account_access
+        - technical_support
+        - general_support
 
-    if any(word in text for word in [
-        "fraud", "urgent", "money stolen", "charged twice"
-    ]):
-        priority = "high"
+        Priorities:
+        - high: fraud, security issues, financial loss
+          or serious service disruption.
+        - medium: normal payment, account access
+          or technical problems.
+        - low: general enquiries and minor issues.
 
-    elif any(word in text for word in [
-        "unable", "cannot", "can't", "not working", "error"
-    ]):
-        priority = "medium"
+        Complaint:
+        {complaint}
+        """,
+        response_format=CLASSIFICATION_SCHEMA,
+        store=False
+    )
 
-    else:
-        priority = "low"
+    if not response.output_text:
+        raise ValueError("Gemini returned an empty response")
 
-    return {
-        "category": category,
-        "priority": priority
-    }
+    result = json.loads(response.output_text)
+
+    if result["category"] not in [
+        "billing",
+        "account_access",
+        "technical_support",
+        "general_support"
+    ]:
+        raise ValueError("Invalid category returned by Gemini")
+
+    if result["priority"] not in ["low", "medium", "high"]:
+        raise ValueError("Invalid priority returned by Gemini")
+
+    return result
