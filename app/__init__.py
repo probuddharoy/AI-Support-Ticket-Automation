@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-def create_app():
+def create_app(test_config=None):
     app = Flask(__name__)
 
     instance_dir = os.path.join(
@@ -25,6 +25,8 @@ def create_app():
         return "Application is running", 200
 
     app.register_blueprint(tickets_bp, url_prefix="/tickets")
+    if test_config:
+        app.config.update(test_config)
 
     init_db(app)
 
