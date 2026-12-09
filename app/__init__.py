@@ -1,0 +1,28 @@
+import os
+from flask import Flask
+from app.routes.tickets import tickets_bp
+from app.database.db import init_db
+
+
+def create_app():
+    app = Flask(__name__)
+
+    instance_dir = os.path.join(
+        os.path.dirname(app.root_path), "instance"
+    )
+
+    os.makedirs(instance_dir, exist_ok=True)
+
+    app.config["DATABASE"] = os.path.join(
+        instance_dir, "tickets.sqlite"
+    )
+
+    @app.get("/health")
+    def health():
+        return "Application is running", 200
+
+    app.register_blueprint(tickets_bp, url_prefix="/tickets")
+
+    init_db(app)
+
+    return app

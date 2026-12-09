@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Secrets and local environment
+.env
+
+# Local database files
+instance/*.db
+
+# Test and editor artifacts
+.pytest_cache/
+.vscode/
