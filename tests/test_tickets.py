@@ -2,6 +2,7 @@ import pytest
 from unittest.mock import patch
 
 from app import create_app
+from app.services import ai_service
 
 
 @pytest.fixture()
@@ -146,3 +147,19 @@ def test_retry_failure_keeps_ticket_pending(client):
     )
 
     assert saved_ticket.get_json()["status"] == "pending"
+
+def test_mock_mode_does_not_call_gemini(monkeypatch):
+
+    monkeypatch.setenv("AI_ENABLED", "false")
+
+    with patch("app.services.ai_service.genai.Client") as mock_client:
+
+        result = ai_service.classify_complaint(
+            "I was charged twice for my subscription"
+        )
+
+    mock_client.assert_not_called()
+
+    assert result["category"] == "billing"
+    assert result["priority"] == "high"
+    assert result["classification_source"] == "mock"

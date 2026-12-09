@@ -43,7 +43,11 @@ def retry_pending_tickets():
             db.execute(
                 """
                 UPDATE tickets
-                SET status = ?, category = ?, priority = ?, assigned_team = ?
+                SET status = ?,
+                    category = ?,
+                    priority = ?,
+                    assigned_team = ?,
+                    classification_source = ?
                 WHERE id = ?
                 """,
                 (
@@ -51,6 +55,7 @@ def retry_pending_tickets():
                     classification["category"],
                     classification["priority"],
                     classification["assigned_team"],
+                    classification.get("classification_source", "unknown"),
                     ticket["id"]
                 )
             )

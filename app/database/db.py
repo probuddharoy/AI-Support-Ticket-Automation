@@ -48,7 +48,8 @@ def init_db(app):
             "attempt_count": "INTEGER NOT NULL DEFAULT 0",
             "next_retry_at": "TEXT",
             "last_error": "TEXT",
-            "processing_started_at": "TEXT"
+            "processing_started_at": "TEXT",
+            "classification_source": "TEXT"
         }
 
         for column, datatype in new_columns.items():
