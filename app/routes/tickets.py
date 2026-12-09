@@ -39,3 +39,18 @@ def create_ticket():
         "complaint": complaint,
         "status": "received"
     }), 201
+
+
+@tickets_bp.get("/<ticket_id>")
+def get_ticket(ticket_id):
+    db = get_db()
+
+    ticket = db.execute(
+        "SELECT * FROM tickets WHERE id = ?",
+        (ticket_id,)
+    ).fetchone()
+
+    if ticket is None:
+        return jsonify({"error": "Ticket not found"}), 404
+
+    return jsonify(dict(ticket)), 200
