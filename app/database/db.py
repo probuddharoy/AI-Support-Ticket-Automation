@@ -32,5 +32,21 @@ def init_db(app):
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
+        columns = {
+            row["name"]
+            for row in db.execute("PRAGMA table_info(tickets)").fetchall()
+        }
+
+        new_columns = {
+            "category": "TEXT",
+            "priority": "TEXT",
+            "assigned_team": "TEXT"
+        }
+
+        for column, datatype in new_columns.items():
+            if column not in columns:
+                db.execute(
+                    f"ALTER TABLE tickets ADD COLUMN {column} {datatype}"
+                )
 
         db.commit()
