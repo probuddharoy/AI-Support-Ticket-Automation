@@ -31,7 +31,6 @@ def create_ticket():
 
     db = get_db()
 
-    # First save the complaint
     db.execute(
         """
         INSERT INTO tickets
@@ -43,43 +42,12 @@ def create_ticket():
 
     db.commit()
 
-    # Then attempt AI classification
-    try:
-        classification = process_ticket(complaint)
-
-        db.execute(
-            """
-            UPDATE tickets
-            SET status = ?, category = ?, priority = ?, assigned_team = ?
-            WHERE id = ?
-            """,
-            (
-                "classified",
-                classification["category"],
-                classification["priority"],
-                classification["assigned_team"],
-                ticket_id
-            )
-        )
-
-        db.commit()
-
-        return jsonify({
-            "ticket_id": ticket_id,
-            "status": "classified",
-            **classification
-        }), 201
-
-    except Exception:
-        current_app.logger.exception(
-            "AI classification failed for ticket %s", ticket_id
-        )
-
-        return jsonify({
-            "ticket_id": ticket_id,
-            "status": "pending",
-            "message": "Complaint saved. Classification pending."
-        }), 202
+    return jsonify({
+        "ticket_id": ticket_id,
+        "customer_name": customer_name,
+        "status": "pending",
+        "message": "Complaint received. AI classification is pending."
+    }), 202
 
 
 @tickets_bp.get("/<ticket_id>")

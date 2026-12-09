@@ -1,5 +1,5 @@
 import os
-from flask import Flask
+from flask import Flask, render_template
 from app.routes.tickets import tickets_bp
 from app.database.db import init_db
 import os
@@ -29,5 +29,9 @@ def create_app(test_config=None):
         app.config.update(test_config)
 
     init_db(app)
+
+    @app.get("/")
+    def home():
+        return render_template("index.html")
 
     return app

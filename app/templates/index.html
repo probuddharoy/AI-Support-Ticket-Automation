@@ -1,0 +1,207 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SupportFlow | Customer Support</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        header {
+            background: #172554;
+            color: white;
+            padding: 22px 8%;
+        }
+
+        .container {
+            max-width: 750px;
+            margin: 45px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 18px rgba(0,0,0,0.06);
+        }
+
+        h1 {
+            margin-top: 0;
+        }
+
+        label {
+            display: block;
+            margin: 20px 0 8px;
+            font-weight: bold;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 15px;
+        }
+
+        textarea {
+            min-height: 130px;
+            resize: vertical;
+        }
+
+        button {
+            margin-top: 22px;
+            padding: 13px 22px;
+            background: #2563eb;
+            border: none;
+            color: white;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        #result {
+            display: none;
+            margin-top: 25px;
+            padding: 18px;
+            border-radius: 8px;
+            background: #eff6ff;
+            overflow-wrap: anywhere;
+        }
+
+        #result pre {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        #message {
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>SupportFlow</h2>
+    <p>AI-powered customer support automation</p>
+</header>
+
+<div class="container">
+    <div class="card">
+
+        <h1>Submit a Support Ticket</h1>
+        <p>Describe your problem and our system will automatically
+           categorise and route your complaint.</p>
+
+        <form id="ticketForm">
+
+            <label for="customerName">Customer Name</label>
+            <input
+                type="text"
+                id="customerName"
+                required
+                placeholder="Enter your name"
+            >
+
+            <label for="complaint">Describe Your Complaint</label>
+            <textarea
+                id="complaint"
+                required
+                placeholder="Explain your issue..."
+            ></textarea>
+
+            <button type="submit" id="submitButton">
+                Submit Complaint
+            </button>
+
+        </form>
+
+        <p id="message" role="status" aria-live="polite"></p>
+
+        <div id="result" aria-live="polite">
+            <h3>Ticket Submission Result</h3>
+            <pre id="resultData"></pre>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    const form = document.getElementById("ticketForm");
+    const button = document.getElementById("submitButton");
+    const message = document.getElementById("message");
+    const result = document.getElementById("result");
+    const resultData = document.getElementById("resultData");
+
+    form.addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        const customerName =
+            document.getElementById("customerName").value.trim();
+
+        const complaint =
+            document.getElementById("complaint").value.trim();
+
+        button.disabled = true;
+        message.textContent = "Processing your complaint...";
+        result.style.display = "none";
+
+        try {
+            const response = await fetch("/tickets/", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    customer_name: customerName,
+                    complaint: complaint
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Submission failed");
+            }
+
+            result.style.display = "block";
+            resultData.textContent =
+                JSON.stringify(data, null, 4);
+
+            if (data.status === "classified") {
+                message.textContent =
+                    "Your ticket has been classified successfully!";
+            } else {
+                message.textContent =
+                    "Your ticket is saved and awaiting classification.";
+            }
+
+            form.reset();
+
+        } catch (error) {
+            message.textContent = "Error: " + error.message;
+        } finally {
+            button.disabled = false;
+        }
+    });
+</script>
+
+</body>
+</html>
