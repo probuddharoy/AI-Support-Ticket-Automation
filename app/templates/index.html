@@ -142,7 +142,6 @@
 
     </div>
 </div>
-
 <script>
     const form = document.getElementById("ticketForm");
     const button = document.getElementById("submitButton");
@@ -150,7 +149,50 @@
     const result = document.getElementById("result");
     const resultData = document.getElementById("resultData");
 
+    async function checkTicketStatus(ticketId) {
+
+        for (let attempt = 0; attempt < 24; attempt++) {
+
+            await new Promise(resolve => setTimeout(resolve, 5000));
+
+            try {
+                const response = await fetch(
+                    `/tickets/${encodeURIComponent(ticketId)}`
+                );
+
+                const ticket = await response.json();
+
+                if (!response.ok) {
+                    throw new Error("Unable to retrieve ticket status");
+                }
+
+                resultData.textContent =
+                    JSON.stringify(ticket, null, 4);
+
+                if (ticket.status === "classified") {
+
+                    message.textContent =
+                        `Classification complete! Assigned to ${ticket.assigned_team}.`;
+
+                    return;
+                }
+
+            } catch (error) {
+
+                message.textContent =
+                    `Ticket ${ticketId} was saved, but status checking failed.`;
+
+                return;
+            }
+        }
+
+        message.textContent =
+            `Ticket ${ticketId} is still pending. Check again later.`;
+    }
+
+
     form.addEventListener("submit", async function(event) {
+
         event.preventDefault();
 
         const customerName =
@@ -160,10 +202,11 @@
             document.getElementById("complaint").value.trim();
 
         button.disabled = true;
-        message.textContent = "Processing your complaint...";
+        message.textContent = "Submitting your complaint...";
         result.style.display = "none";
 
         try {
+
             const response = await fetch("/tickets/", {
                 method: "POST",
                 headers: {
@@ -185,19 +228,20 @@
             resultData.textContent =
                 JSON.stringify(data, null, 4);
 
-            if (data.status === "classified") {
-                message.textContent =
-                    "Your ticket has been classified successfully!";
-            } else {
-                message.textContent =
-                    "Your ticket is saved and awaiting classification.";
-            }
+            message.textContent =
+                `Ticket ${data.ticket_id} received. AI classification pending.`;
 
             form.reset();
 
+            // Check classification in the background
+            checkTicketStatus(data.ticket_id);
+
         } catch (error) {
+
             message.textContent = "Error: " + error.message;
+
         } finally {
+
             button.disabled = false;
         }
     });

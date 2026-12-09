@@ -4,7 +4,10 @@ from flask import current_app, g
 
 def get_db():
     if "db" not in g:
-        g.db = sqlite3.connect(current_app.config["DATABASE"])
+        g.db = sqlite3.connect(
+            current_app.config["DATABASE"],
+            timeout=10
+        )
         g.db.row_factory = sqlite3.Row
 
     return g.db
@@ -22,6 +25,7 @@ def init_db(app):
 
     with app.app_context():
         db = get_db()
+        db.execute("PRAGMA journal_mode=WAL")
 
         db.execute("""
             CREATE TABLE IF NOT EXISTS tickets (
@@ -40,7 +44,11 @@ def init_db(app):
         new_columns = {
             "category": "TEXT",
             "priority": "TEXT",
-            "assigned_team": "TEXT"
+            "assigned_team": "TEXT",
+            "attempt_count": "INTEGER NOT NULL DEFAULT 0",
+            "next_retry_at": "TEXT",
+            "last_error": "TEXT",
+            "processing_started_at": "TEXT"
         }
 
         for column, datatype in new_columns.items():
@@ -50,3 +58,7 @@ def init_db(app):
                 )
 
         db.commit()
+        db.execute("""
+            CREATE INDEX IF NOT EXISTS idx_tickets_retry_lookup
+            ON tickets(status, next_retry_at)
+        """)
