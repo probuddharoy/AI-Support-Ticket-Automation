@@ -11,7 +11,7 @@ def scheduled_retry():
 
         result = retry_pending_tickets()
 
-        app.logger.info(
+        app.logger.warning(
             "Automatic retry result: %s", result
         )
 
