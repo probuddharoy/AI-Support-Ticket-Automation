@@ -1,3 +1,5 @@
+#this program is used to make the ticket and find the ticket
+
 from flask import Blueprint, request, jsonify,current_app
 from uuid import uuid4
 
@@ -9,7 +11,7 @@ from app.services.ticket_service import (
 
 tickets_bp = Blueprint("tickets", __name__)
 
-
+#function to create a ticket, check whether the entry sent is valid and enter it into the database
 @tickets_bp.post("/")
 def create_ticket():
 
@@ -49,7 +51,7 @@ def create_ticket():
         "message": "Complaint received. AI classification is pending."
     }), 202
 
-
+#fuction to fetch an existing ticket using its unique id
 @tickets_bp.get("/<ticket_id>")
 def get_ticket(ticket_id):
 
@@ -65,6 +67,7 @@ def get_ticket(ticket_id):
 
     return jsonify(dict(ticket)), 200
 
+#function to make the tickets that are in the pending state retry
 @tickets_bp.post("/retry-pending")
 def retry_pending():
 

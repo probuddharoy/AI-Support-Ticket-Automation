@@ -1,8 +1,8 @@
 import sqlite3
 from flask import current_app, g
 
-
-def get_db():
+#Call the database if it already exists
+def get_db():                               
     if "db" not in g:
         g.db = sqlite3.connect(
             current_app.config["DATABASE"],
@@ -12,15 +12,16 @@ def get_db():
 
     return g.db
 
-
-def close_db(exception=None):
+#Call to close the database once the entry is done
+def close_db(exception=None):               
     db = g.pop("db", None)
 
     if db is not None:
         db.close()
 
-
-def init_db(app):
+#making the initial database to insert the values in it
+#running the create database command for SQLite database
+def init_db(app):                           
     app.teardown_appcontext(close_db)
 
     with app.app_context():
@@ -35,12 +36,14 @@ def init_db(app):
                 status TEXT NOT NULL,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
-        """)
+        """)                                 
         columns = {
             row["name"]
             for row in db.execute("PRAGMA table_info(tickets)").fetchall()
-        }
+        }                                   
 
+#adding extra columns , making a new codeblock since doing it in the iniit_db might mess up 
+#the older entries since they didnt have those columns 
         new_columns = {
             "category": "TEXT",
             "priority": "TEXT",
@@ -50,7 +53,7 @@ def init_db(app):
             "last_error": "TEXT",
             "processing_started_at": "TEXT",
             "classification_source": "TEXT"
-        }
+        }                                   
 
         for column, datatype in new_columns.items():
             if column not in columns:
@@ -62,4 +65,4 @@ def init_db(app):
         db.execute("""
             CREATE INDEX IF NOT EXISTS idx_tickets_retry_lookup
             ON tickets(status, next_retry_at)
-        """)
+        """)                                

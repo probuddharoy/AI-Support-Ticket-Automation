@@ -1,3 +1,4 @@
+#this is where the tickets are processed
 import logging
 
 from app.services.ai_service import classify_complaint
@@ -12,7 +13,7 @@ TEAM_ROUTING = {
     "general_support": "General Support Team"
 }
 
-
+#this part sends the ticket to the ai_service to classify it
 def process_ticket(complaint):
 
     result = classify_complaint(complaint)
@@ -22,7 +23,7 @@ def process_ticket(complaint):
 
     return result
 
-
+#this codeblock is used to check if any ticket is pending in the db and then try to classify it again
 def retry_pending_tickets():
 
     db = get_db()

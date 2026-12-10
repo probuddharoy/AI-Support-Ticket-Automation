@@ -1,3 +1,5 @@
+#the main file with which we start the application
+
 from app import create_app
 from apscheduler.schedulers.background import BackgroundScheduler
 from app.services.ticket_service import retry_pending_tickets

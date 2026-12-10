@@ -1,3 +1,5 @@
+#this is where the gemini api is and it also has the mock check as well
+
 import json
 import os
 from google import genai
@@ -6,7 +8,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 MODEL = "gemini-3.8-flash"
-
+#this is the block which sends the classificiation schema to gemini so that i classifies based on that
 CLASSIFICATION_SCHEMA = {
     "type": "object",
     "properties": {
@@ -26,13 +28,13 @@ CLASSIFICATION_SCHEMA = {
     },
     "required": ["category", "priority"]
 }
-
+#check if ai is currently available(added this check since the gemini api i am using is free tier and has limit)
 def is_ai_enabled():
     return os.getenv(
         "AI_ENABLED", "false"
     ).strip().lower() in ("true", "1", "yes", "on")
 
-
+#if ai aint working, the program is going to use this mock classification to get classifications faster
 def mock_classification(complaint):
 
     text = complaint.lower()
@@ -77,7 +79,7 @@ def mock_classification(complaint):
         "classification_source": "mock"
     }
 
-
+#if ai is available then it sends the entry to gemini for classification
 def classify_complaint(complaint):
     if not is_ai_enabled():
         return mock_classification(complaint)
