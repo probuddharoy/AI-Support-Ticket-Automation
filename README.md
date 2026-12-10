@@ -3,4 +3,4 @@ This is a Support Ticket Automation System that segregates tickets based on thei
 
 - This project attempts to fix the issue where companies need to classify the complaints that they receive so that it reaches the right people in the right departments so its easier and faster to address the complaints.
 
--
+-I came across industry research from Zendesk analysing 165 million support tickets, which highlighted how much incoming support traffic consists of repeatable requests and operational issues.
